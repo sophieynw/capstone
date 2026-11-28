@@ -199,7 +199,6 @@ export default function ChatScreen({ navigation, route }: ChatScreenProps) {
   function renderMessage({ item }: { item: ChatMessage }) {
     const isMyMessage = item.senderId === user?.id;
 
-    // profile pic of whoever sent this message
     const senderAvatar = (
       <UserAvatar
         userId={item.senderId}

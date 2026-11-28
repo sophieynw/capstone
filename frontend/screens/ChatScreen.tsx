@@ -457,7 +457,6 @@ const chatStyles = StyleSheet.create({
   messageRow: {
     width: '100%',
     flexDirection: 'row',
-    // keeps the profile pic in the middle of the message bubble
     alignItems: 'center',
   },
   otherMessageAvatar: {

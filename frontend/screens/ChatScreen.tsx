@@ -218,7 +218,6 @@ export default function ChatScreen({ navigation, route }: ChatScreenProps) {
           isMyMessage ? chatStyles.myMessageRow : chatStyles.otherMessageRow,
         ]}
       >
-        {/* their pic goes on the left of their message */}
         {!isMyMessage && senderAvatar}
 
         <View

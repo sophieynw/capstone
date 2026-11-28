@@ -60,6 +60,13 @@ export function importAirbnbCalendar(
   });
 }
 
+export function unlinkAirbnbCalendar(propertyId: number): Promise<void> {
+  return request<void>({
+    method: 'DELETE',
+    url: `/properties/${propertyId}/calendar-imports`,
+  });
+}
+
 type PickedImage = {
   uri: string;
   mimeType?: string | null;

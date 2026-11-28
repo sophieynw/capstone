@@ -7,6 +7,7 @@ import { Save, Trash } from 'lucide-react-native';
 import {
   useDeleteProperty,
   useImportAirbnbCalendar,
+  useUnlinkAirbnbCalendar,
   usePropertyById,
   useUpdateProperty,
   useUploadPropertyPicture,
@@ -47,11 +48,15 @@ export default function PropertyDetailsScreen({ route }: any) {
   const deletePropertyMutation = useDeleteProperty();
   const updatePropertyMutation = useUpdateProperty();
   const importAirbnbCalendarMutation = useImportAirbnbCalendar();
+  const unlinkAirbnbCalendarMutation = useUnlinkAirbnbCalendar();
+  const isCalendarMutationPending =
+    importAirbnbCalendarMutation.isPending || unlinkAirbnbCalendarMutation.isPending;
   const uploadPropertyPictureMutation = useUploadPropertyPicture();
   const isPropertyMutationPending =
     deletePropertyMutation.isPending ||
     updatePropertyMutation.isPending ||
-    uploadPropertyPictureMutation.isPending;
+    uploadPropertyPictureMutation.isPending ||
+    isCalendarMutationPending;
   const [showAirbnbModal, setShowAirbnbModal] = useState(false);
   const [icalUrl, setIcalUrl] = useState('');
   const [isOpeningPicturePicker, setIsOpeningPicturePicker] = useState(false);
@@ -182,6 +187,22 @@ export default function PropertyDetailsScreen({ route }: any) {
     );
   }
 
+  function handleAirbnbUnlink() {
+    if (isCalendarMutationPending) return;
+    Alert.alert(
+      'Unlink Airbnb calendar?',
+      'Upcoming cleanings created from this calendar will be deleted. Completed, past, and manually created cleanings will be kept.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Unlink',
+          style: 'destructive',
+          onPress: () => unlinkAirbnbCalendarMutation.mutate(propertyId),
+        },
+      ],
+    );
+  }
+
   return (
     <ScrollView
       style={styles.modalScreen}
@@ -241,10 +262,13 @@ export default function PropertyDetailsScreen({ route }: any) {
         </Pressable>
 
         <Pressable
-          onPress={() => setShowAirbnbModal(true)}
-          disabled={property.airbnbCalendarConnected}
+          onPress={property.airbnbCalendarConnected
+            ? handleAirbnbUnlink
+            : () => setShowAirbnbModal(true)}
+          disabled={isCalendarMutationPending}
+          accessibilityRole='button'
           accessibilityState={{
-            disabled: property.airbnbCalendarConnected,
+            disabled: isCalendarMutationPending,
           }}
         >
           <Card style={styles.mediumCardWithAvatar}>
@@ -256,9 +280,11 @@ export default function PropertyDetailsScreen({ route }: any) {
             </View>
             <View className='w-full'>
               <Text>
-                {property.airbnbCalendarConnected
-                  ? 'Your Airbnb calendar is connected!'
-                  : 'Import Airbnb calendar'}
+                {unlinkAirbnbCalendarMutation.isPending
+                  ? 'Unlinking Airbnb calendar...'
+                  : property.airbnbCalendarConnected
+                    ? 'Airbnb calendar connected · Unlink'
+                    : 'Import Airbnb calendar'}
               </Text>
             </View>
           </Card>

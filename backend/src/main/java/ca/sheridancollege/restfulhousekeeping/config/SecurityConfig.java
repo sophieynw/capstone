@@ -41,6 +41,7 @@ public class SecurityConfig {
 					        "/ws/**"
 						).permitAll()
 						.requestMatchers(HttpMethod.GET, "/properties", "/properties/**").hasAuthority("MANAGER")
+						.requestMatchers("/properties/*/calendar-imports").hasAuthority("MANAGER")
 						.requestMatchers(HttpMethod.PATCH, "/cleanings/*/cleaner").hasAuthority("MANAGER")
 						.requestMatchers(HttpMethod.PATCH, "/cleanings/*/schedule").hasAuthority("MANAGER")
 						.requestMatchers(HttpMethod.PUT, "/cleanings/*").hasAuthority("MANAGER")

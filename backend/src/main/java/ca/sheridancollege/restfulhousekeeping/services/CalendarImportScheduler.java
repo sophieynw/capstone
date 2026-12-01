@@ -36,7 +36,7 @@ public class CalendarImportScheduler {
 			try {
 				log.info("Syncing Airbnb calendar for property {}", propertyId);
 				CalendarImportResponse response =
-					calendarImportService.syncStoredCalendar(integration.getId());
+					calendarImportService.syncStoredCalendar(propertyId, integration.getId());
 				log.info(
 					"Completed Airbnb calendar sync for property {}: "
 						+ "{} cleaning(s) created, {} duplicate(s) skipped",

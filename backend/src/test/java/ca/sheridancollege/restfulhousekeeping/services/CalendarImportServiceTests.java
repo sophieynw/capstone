@@ -42,7 +42,7 @@ class CalendarImportServiceTests {
 			PropertyRepository.class.getClassLoader(),
 			new Class<?>[] {PropertyRepository.class},
 			(proxy, method, args) -> {
-				if (method.getName().equals("findById")) {
+				if (method.getName().equals("findByIdForUpdate")) {
 					return Optional.of(property);
 				}
 				throw new UnsupportedOperationException(method.getName());
@@ -78,7 +78,7 @@ class CalendarImportServiceTests {
 			}
 		};
 		CalendarImportPersistenceService persistenceService =
-			new CalendarImportPersistenceService(null, null, null) {
+			new CalendarImportPersistenceService(null, null, null, null) {
 				@Override
 				public CalendarPersistenceResult saveReservations(
 					Long propertyId,

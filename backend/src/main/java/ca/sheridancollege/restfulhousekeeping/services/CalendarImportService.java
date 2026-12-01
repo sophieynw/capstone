@@ -7,9 +7,11 @@ import java.util.Objects;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import ca.sheridancollege.restfulhousekeeping.beans.Property;
 import ca.sheridancollege.restfulhousekeeping.beans.PropertyCalendarIntegration;
+import ca.sheridancollege.restfulhousekeeping.beans.Role;
 import ca.sheridancollege.restfulhousekeeping.exceptions.CalendarImportException;
 import ca.sheridancollege.restfulhousekeeping.models.CalendarImportResponse;
 import ca.sheridancollege.restfulhousekeeping.models.CalendarParseResult;
@@ -29,6 +31,7 @@ public class CalendarImportService {
 	private final AirbnbCalendarParser calendarParser;
 	private final CalendarImportPersistenceService persistenceService;
 
+	@Transactional
 	public CalendarImportResponse importCalendar(
 		Long propertyId,
 		String icalUrl,
@@ -36,25 +39,43 @@ public class CalendarImportService {
 	) {
 		String normalizedUrl = validateCalendarUrl(icalUrl);
 
-		Property property = propertyRepository.findById(propertyId)
-			.orElseThrow(() -> new CalendarImportException(
-				HttpStatus.NOT_FOUND,
-				"Property not found: " + propertyId
-			));
-		if (property.getManager() == null
-			|| !Objects.equals(property.getManager().getUsername(), authenticatedUsername)) {
-			throw new CalendarImportException(
-				HttpStatus.FORBIDDEN,
-				"You can only import a calendar for a property you manage"
-			);
-		}
-
+		Property property = requireManagedProperty(propertyId, authenticatedUsername);
 		CalendarImportResponse response = runImport(property, normalizedUrl);
 		recordSuccessfulConnection(property, normalizedUrl);
 		return response;
 	}
 
-	public CalendarImportResponse syncStoredCalendar(Long integrationId) {
+	@Transactional
+	public void unlinkCalendar(Long propertyId, String authenticatedUsername) {
+		Property property = requireManagedProperty(propertyId, authenticatedUsername);
+		if (property.getCalendarIntegration() == null) return;
+
+		persistenceService.removeUpcomingImportedCleanings(property);
+		property.setCalendarIntegration(null);
+	}
+
+	private Property requireManagedProperty(Long propertyId, String authenticatedUsername) {
+		Property property = propertyRepository.findByIdForUpdate(propertyId)
+			.orElseThrow(() -> new CalendarImportException(
+				HttpStatus.NOT_FOUND,
+				"Property not found: " + propertyId
+			));
+		if (property.getManager() == null || property.getManager().getRole() != Role.MANAGER
+			|| !Objects.equals(property.getManager().getUsername(), authenticatedUsername)) {
+			throw new CalendarImportException(
+				HttpStatus.FORBIDDEN,
+				"You can only manage a calendar for a property you manage"
+			);
+		}
+
+		return property;
+	}
+
+	@Transactional(noRollbackFor = CalendarImportException.class)
+	public CalendarImportResponse syncStoredCalendar(Long propertyId, Long integrationId) {
+		// Serialize sync with unlinking, and re-read the connection after acquiring the lock.
+		propertyRepository.findByIdForUpdate(propertyId)
+			.orElseThrow(() -> new CalendarImportException(HttpStatus.NOT_FOUND, "Property not found"));
 		PropertyCalendarIntegration integration = integrationRepository
 			.findById(integrationId)
 			.orElseThrow(() -> new CalendarImportException(

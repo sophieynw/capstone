@@ -8,6 +8,7 @@ import {
   getAllProperties,
   getPropertyById,
   importAirbnbCalendar,
+  unlinkAirbnbCalendar,
   uploadPropertyPicture,
   updatePropertyById,
 } from '@/api/propertiesApi';
@@ -219,6 +220,32 @@ export function useImportAirbnbCalendar() {
         'Unable to import calendar',
         'Check the Airbnb calendar link and try again.',
       );
+    },
+  });
+}
+
+export function useUnlinkAirbnbCalendar() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: unlinkAirbnbCalendar,
+    onSuccess: async (_, propertyId) => {
+      queryClient.setQueryData<Property>(['property', propertyId], (property) =>
+        property ? { ...property, airbnbCalendarConnected: false } : property,
+      );
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['property', propertyId] }),
+        queryClient.invalidateQueries({ queryKey: ['properties'] }),
+        queryClient.invalidateQueries({ queryKey: ['upcoming-cleanings'] }),
+        queryClient.invalidateQueries({ queryKey: ['next-property-cleaning', propertyId] }),
+        queryClient.invalidateQueries({ queryKey: ['cleaning-id'] }),
+        queryClient.invalidateQueries({ queryKey: ['due-checklist-items', propertyId] }),
+      ]);
+      Alert.alert('Calendar unlinked', 'Upcoming Airbnb cleanings have been removed.');
+    },
+    onError: (error) => {
+      console.error('Airbnb calendar unlink error:', error);
+      Alert.alert('Unable to unlink calendar', 'Please try again.');
     },
   });
 }

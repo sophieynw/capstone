@@ -1,6 +1,7 @@
 package ca.sheridancollege.restfulhousekeeping.services;
 
 import java.time.LocalTime;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -28,6 +29,24 @@ public class CalendarImportPersistenceService {
 	private final PropertyRepository propertyRepository;
 	private final CleaningRepository cleaningRepository;
 	private final RecurringChecklistService recurringChecklistService;
+	private final CleaningPhotoService cleaningPhotoService;
+
+	@Transactional
+	public void removeUpcomingImportedCleanings(Property property) {
+		LocalDateTime now = LocalDateTime.now();
+		List<Long> ids = property.getCleanings().stream()
+			.filter(cleaning -> cleaning.getSource() == CleaningSource.AIRBNB_ICAL)
+			.filter(cleaning -> !Boolean.TRUE.equals(cleaning.getIsComplete()))
+			.filter(cleaning -> cleaning.getDateTimeCompleted() == null)
+			.filter(cleaning -> cleaning.getDateTimeStart() != null
+				&& !cleaning.getDateTimeStart().isBefore(now))
+			.map(Cleaning::getId)
+			.toList();
+		cleaningPhotoService.deleteCloudPhotosAfterCleaningRemoval(ids);
+		property.getCleanings().removeIf(cleaning -> ids.contains(cleaning.getId()));
+		cleaningRepository.flush();
+		recurringChecklistService.reconcile(property.getId());
+	}
 
 	@Transactional
 	public CalendarPersistenceResult saveReservations(
